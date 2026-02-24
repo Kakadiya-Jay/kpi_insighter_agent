@@ -1,0 +1,36 @@
+kpi_insighter_agent
+├─ README.md
+├─ requirements.txt
+├─ .env
+├─ .gitignore
+│
+├─ notebook/       
+│
+├─ src/
+│  ├─ api/
+│  │   ├─ routes.py
+│  │   └─ schemas.py
+│  │
+│  ├─ agentic_system/
+│  │   ├─ query_classifier.py
+│  │   ├─ intent_builder.py
+│  │   ├─ intent_validator.py
+│  │   ├─ orchestrator.py
+│  │
+│  ├─ module/
+│  │   ├─ analytics_engine.py
+│  │   ├─ evidence_engine.py
+│  │   ├─ why_how_engine.py
+│  │   ├─ explanation_engine.py
+│  │
+│  ├─ ui/
+│  │   └─ streamlit_ui.py
+│  │
+│  └─ tests/
+│      ├─ test_intent_parsing.py
+│      ├─ test_kpi_execution.py
+│      ├─ test_why_queries.py
+│      └─ test_mixed_queries.py
+│      
+├─ main.py # enable api middleware
+└─ streamlit_app.py

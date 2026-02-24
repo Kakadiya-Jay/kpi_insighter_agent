@@ -1,0 +1,10 @@
+New Architecture implementation correct order.
+
+- Redesign Intent Schema
+- Build Intent Validator
+- Build Deterministic Analytics Executor
+- Build Evidence Engine
+- Add Why/How structured reasoning
+- Add Explanation Engine
+- Connect API
+- Connect UI
