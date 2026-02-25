@@ -8,7 +8,7 @@ from .chart_builder import ChartBuilder
 from .evidence_builder import EvidenceBuilder
 from .explanation_engine import ExplanationEngine
 from .intent_normalizer import IntentNormalizer
-
+from .time_engine import TimeIntelligenceEngine
 
 class VisualEngine:
 
@@ -31,8 +31,33 @@ class VisualEngine:
         # 3. Apply Filters
         filtered_df = FilterEngine(self.df).apply(intent)
 
-        # 4. Aggregate
-        aggregated_df = AggregationEngine().aggregate(filtered_df, intent)
+        # 4. Apply Time Intelligence (if applicable)
+
+        time_engine = TimeIntelligenceEngine(
+            filtered_df,
+            date_column="date"  # make sure this matches your dataset
+        )
+
+        # Detect if time_intent exists inside normalized intent
+        time_intent = intent.get("time_intent")
+
+        if time_intent:
+            time_result = time_engine.execute(
+                time_intent,
+                metric_func=lambda df: AggregationEngine().aggregate(df, intent)
+            )
+
+            # For now, bypass normal aggregation
+            aggregated_df = time_result
+
+        else:
+            aggregated_df = AggregationEngine().aggregate(filtered_df, intent)
+
+        if isinstance(aggregated_df, dict) and "base" in aggregated_df:
+            return {
+                "type": "comparison_card",
+                "data": aggregated_df
+            }
 
         # 5. Build Chart Payload (NO matplotlib)
         chart_payload = ChartBuilder().build(aggregated_df, intent)

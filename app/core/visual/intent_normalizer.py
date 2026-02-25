@@ -59,4 +59,14 @@ class IntentNormalizer:
 
         intent["filters"] = normalized_filters
 
+        # ---- DEFAULT DIMENSION FALLBACK ----
+
+        if not intent.get("dimension") and intent.get("chart_type") in ["bar", "line"]:
+            intent["dimension"] = "year"
+
+        # ---- DEFAULT AGGREGATION ----
+
+        if not intent.get("aggregation") and intent.get("chart_type") in ["bar", "line"]:
+            intent["aggregation"] = "sum"
+
         return intent
