@@ -28,6 +28,13 @@ visual_engine = VisualEngine(
     model_name=MODEL_NAME
 )
 
+# user_query = "Show revenue YoY for year 2025"
+# result = visual_engine.run(user_query=user_query)
+# print(result)
+# print("=======")
+# print(result["chart"])
+# print("=======\n")
+
 
 # ---- API Endpoint ---- #
 

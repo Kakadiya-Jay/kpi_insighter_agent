@@ -3,3 +3,6 @@ numpy
 groq
 typing_extensions
 python-dateutil
+python-dotenv
+fastapi
+streamlit

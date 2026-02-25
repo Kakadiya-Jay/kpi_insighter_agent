@@ -60,6 +60,13 @@ Rules:
         raw = response.choices[0].message.content.strip()
 
         try:
-            return json.loads(raw)
+            parsed_intent = json.loads(raw)
         except Exception:
             raise ValueError(f"Invalid JSON returned from LLM:\n{raw}")
+
+        # --------------------------------------------------
+        # CRITICAL: Attach raw query for rule-based time detection
+        # --------------------------------------------------
+        parsed_intent["raw_query"] = user_query
+
+        return parsed_intent

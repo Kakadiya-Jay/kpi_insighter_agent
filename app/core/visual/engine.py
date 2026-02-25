@@ -21,15 +21,18 @@ class VisualEngine:
 
         # 1.1 Parse Intent
         intent = IntentParser(self.llm_client, self.model_name).parse(user_query)
+        print(f"Parsed Intent: \n{intent}\n---\n")
 
         # 1.2 Normalize Intent
         intent = IntentNormalizer().normalize(intent)
+        print(f"Normalized Intent: \n{intent}\n---\n")
 
         # 2. Validate Intent
         IntentValidator().validate(intent)
 
         # 3. Apply Filters
         filtered_df = FilterEngine(self.df).apply(intent)
+        # print(f"Intent Filtered Dataframe: \n{filtered_df}\n---\n")
 
         # 4. Apply Time Intelligence (if applicable)
 
@@ -40,6 +43,7 @@ class VisualEngine:
 
         # Detect if time_intent exists inside normalized intent
         time_intent = intent.get("time_intent")
+        print(f"Time Intent: \n{time_intent}\n---\n")
 
         if time_intent:
             time_result = time_engine.execute(
@@ -58,6 +62,8 @@ class VisualEngine:
                 "type": "comparison_card",
                 "data": aggregated_df
             }
+
+        # print(f"Aggregated Dataframe: \n{aggregated_df}\n---\n")
 
         # 5. Build Chart Payload (NO matplotlib)
         chart_payload = ChartBuilder().build(aggregated_df, intent)

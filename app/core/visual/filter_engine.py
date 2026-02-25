@@ -10,9 +10,8 @@ class FilterEngine:
 
     def apply(self, intent: dict) -> pd.DataFrame:
 
-        print("Parsed Intent:", intent, "\n")
         filters = intent.get("filters", {}) or {}
-        print("Intent's Filters:", filters, "\n")
+
         df_filtered = self.df
 
         for column, value in filters.items():
