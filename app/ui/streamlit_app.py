@@ -7,6 +7,10 @@ from app.data.data_loader import load_finance_data
 from app.infrastructure.llm_client import LLMClient
 from app.core.visual.engine import VisualEngine
 
+from dotenv import load_dotenv
+import os
+
+load_dotenv()
 
 # --------------------------------------------------
 # Page Config
@@ -103,13 +107,14 @@ if run_button and query:
             st.json(chart_data)
 
         # --------------------------------------------------
+        # Explanation Section
+        # --------------------------------------------------
+        st.subheader("Explanation")
+        st.write(result["explanation"])
+
+        # --------------------------------------------------
         # Evidence Section
         # --------------------------------------------------
         st.subheader("Evidence")
         st.json(result["evidence"])
 
-        # --------------------------------------------------
-        # Explanation Section
-        # --------------------------------------------------
-        st.subheader("Explanation")
-        st.write(result["explanation"])
