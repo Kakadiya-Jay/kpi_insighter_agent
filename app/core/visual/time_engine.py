@@ -7,6 +7,7 @@ from dateutil.relativedelta import relativedelta
 from .time_engine_helpers.time_models import TimeIntent, FiscalConfig
 from .time_engine_helpers.time_resolver import PeriodResolver
 from .time_engine_helpers.time_shift import TimeShiftRegistry
+from app.core.exceptions import TimeIntelligenceError
 
 
 class TimeIntelligenceEngine:
@@ -15,37 +16,43 @@ class TimeIntelligenceEngine:
         self.df = df.copy()
         self.date_column = date_column
         self.df[date_column] = pd.to_datetime(self.df[date_column])
-
         self.fiscal_config = FiscalConfig()
 
     def execute(self, time_intent: TimeIntent, metric_func):
 
-        resolver = PeriodResolver(datetime.today(), self.fiscal_config)
+        try:
 
-        base_window = resolver.resolve(
-            time_intent.base_period_keyword,
-            time_intent.granularity
-        )
+            resolver = PeriodResolver(datetime.today(), self.fiscal_config)
 
-        # Rolling override
-        if time_intent.rolling:
-            base_window = self._apply_rolling(base_window, time_intent.rolling)
+            base_window = resolver.resolve(
+                time_intent.base_period_keyword,
+                time_intent.granularity
+            )
 
-        base_df = self._slice(base_window)
-        base_value = metric_func(base_df)
+            if time_intent.rolling:
+                base_window = self._apply_rolling(base_window, time_intent.rolling)
 
-        if not time_intent.comparison_type:
-            return {"base": base_value}
+            base_df = self._slice(base_window)
+            base_value = metric_func(base_df)
 
-        compare_window = TimeShiftRegistry.apply_shift(
-            base_window,
-            time_intent.comparison_type
-        )
+            if not time_intent.comparison_type:
+                return {"base": base_value}
 
-        compare_df = self._slice(compare_window)
-        compare_value = metric_func(compare_df)
+            compare_window = TimeShiftRegistry.apply_shift(
+                base_window,
+                time_intent.comparison_type
+            )
 
-        return self._compute_delta(base_value, compare_value)
+            compare_df = self._slice(compare_window)
+            compare_value = metric_func(compare_df)
+
+            return self._compute_delta(base_value, compare_value)
+
+        except Exception as e:
+            raise TimeIntelligenceError(
+                user_message="Unable to process the requested time comparison.",
+                internal_message=str(e)
+            )
 
     def _slice(self, window):
         return self.df[
@@ -59,14 +66,21 @@ class TimeIntelligenceEngine:
 
     def _compute_delta(self, base, compare):
 
-        if compare == 0:
-            pct = None
-        else:
-            pct = ((base - compare) / compare) * 100
+        try:
+            if compare == 0:
+                pct = None
+            else:
+                pct = ((base - compare) / compare) * 100
 
-        return {
-            "base": base,
-            "comparison": compare,
-            "absolute_change": base - compare,
-            "percentage_change": pct
-        }
+            return {
+                "base": base,
+                "comparison": compare,
+                "absolute_change": base - compare,
+                "percentage_change": pct
+            }
+
+        except Exception as e:
+            raise TimeIntelligenceError(
+                user_message="Error calculating comparison metrics.",
+                internal_message=str(e)
+            )

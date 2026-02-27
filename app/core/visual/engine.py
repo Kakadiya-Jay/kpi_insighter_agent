@@ -9,6 +9,8 @@ from .evidence_builder import EvidenceBuilder
 from .explanation_engine import ExplanationEngine
 from .intent_normalizer import IntentNormalizer
 from .time_engine import TimeIntelligenceEngine
+import traceback
+from app.core.exceptions import KPIEngineError
 
 class VisualEngine:
 
@@ -19,68 +21,90 @@ class VisualEngine:
 
     def run(self, user_query: str) -> dict:
 
-        # 1.1 Parse Intent
-        intent = IntentParser(self.llm_client, self.model_name).parse(user_query)
-        print(f"Parsed Intent: \n{intent}\n---\n")
+        try:
 
-        # 1.2 Normalize Intent
-        intent = IntentNormalizer().normalize(intent)
-        print(f"Normalized Intent: \n{intent}\n---\n")
+            # 1.1 Parse Intent
+            intent = IntentParser(self.llm_client, self.model_name).parse(user_query)
+            print(f"Parsed Intent: \n{intent}\n---\n")
 
-        # 2. Validate Intent
-        IntentValidator().validate(intent)
+            # 1.2 Normalize Intent
+            intent = IntentNormalizer().normalize(intent)
+            print(f"Normalized Intent: \n{intent}\n---\n")
 
-        # 3. Apply Filters
-        filtered_df = FilterEngine(self.df).apply(intent)
-        # print(f"Intent Filtered Dataframe: \n{filtered_df}\n---\n")
+            # 2. Validate Intent
+            IntentValidator().validate(intent)
 
-        # 4. Apply Time Intelligence (if applicable)
+            # 3. Apply Filters
+            filtered_df = FilterEngine(self.df).apply(intent)
+            # print(f"Intent Filtered Dataframe: \n{filtered_df}\n---\n")
 
-        time_engine = TimeIntelligenceEngine(
-            filtered_df,
-            date_column="date"  # make sure this matches your dataset
-        )
+            # 4. Apply Time Intelligence (if applicable)
 
-        # Detect if time_intent exists inside normalized intent
-        time_intent = intent.get("time_intent")
-        print(f"Time Intent: \n{time_intent}\n---\n")
-
-        if time_intent:
-            time_result = time_engine.execute(
-                time_intent,
-                metric_func=lambda df: AggregationEngine().aggregate(df, intent)
+            time_engine = TimeIntelligenceEngine(
+                filtered_df,
+                date_column="date"  # make sure this matches your dataset
             )
 
-            # For now, bypass normal aggregation
-            aggregated_df = time_result
+            # Detect if time_intent exists inside normalized intent
+            time_intent = intent.get("time_intent")
+            print(f"Time Intent: \n{time_intent}\n---\n")
 
-        else:
-            aggregated_df = AggregationEngine().aggregate(filtered_df, intent)
+            if time_intent:
+                time_result = time_engine.execute(
+                    time_intent,
+                    metric_func=lambda df: AggregationEngine().aggregate(df, intent)
+                )
 
-        if isinstance(aggregated_df, dict) and "base" in aggregated_df:
+                # For now, bypass normal aggregation
+                aggregated_df = time_result
+
+            else:
+                aggregated_df = AggregationEngine().aggregate(filtered_df, intent)
+
+            if isinstance(aggregated_df, dict) and "base" in aggregated_df:
+                return {
+                    "type": "comparison_card",
+                    "data": aggregated_df
+                }
+
+            # print(f"Aggregated Dataframe: \n{aggregated_df}\n---\n")
+
+            # 5. Build Chart Payload (NO matplotlib)
+            chart_payload = ChartBuilder().build(aggregated_df, intent)
+
+            # 6. Build Evidence
+            evidence = EvidenceBuilder().build(filtered_df, aggregated_df, intent)
+
+            # 7. Generate Explanation
+            explanation = ExplanationEngine(
+                self.llm_client,
+                self.model_name
+            ).generate(intent, evidence)
+
             return {
-                "type": "comparison_card",
-                "data": aggregated_df
+                "status": "success",
+                "intent": intent,
+                "chart": chart_payload,
+                "evidence": evidence,
+                "explanation": explanation
             }
 
-        # print(f"Aggregated Dataframe: \n{aggregated_df}\n---\n")
+        except KPIEngineError as ke:
+            # Controlled error
+            print("ENGINE ERROR:")
+            print(ke.internal_message)
 
-        # 5. Build Chart Payload (NO matplotlib)
-        chart_payload = ChartBuilder().build(aggregated_df, intent)
+            return {
+                "status": "error",
+                "message": ke.user_message
+            }
 
-        # 6. Build Evidence
-        evidence = EvidenceBuilder().build(filtered_df, aggregated_df, intent)
+        except Exception as e:
+            # Unexpected error
+            print("UNEXPECTED ERROR:")
+            traceback.print_exc()
 
-        # 7. Generate Explanation
-        explanation = ExplanationEngine(
-            self.llm_client,
-            self.model_name
-        ).generate(intent, evidence)
-
-        return {
-            "status": "success",
-            "intent": intent,
-            "chart": chart_payload,
-            "evidence": evidence,
-            "explanation": explanation
-        }
+            return {
+                "status": "error",
+                "message": "Something went wrong while processing your request. Please try again.\n"
+            }

@@ -1,0 +1,14 @@
+For Starting the API Server:
+```
+uvicorn app.api.main:app --reload
+```
+
+For calling UI dashboard
+```
+streamlit run app/ui/streamlit_app.py
+```
+
+Set current project directory PYTHONPATH as environment path
+```
+ $env:PYTHONPATH = (Get-Location).Path
+```

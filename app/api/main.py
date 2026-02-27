@@ -41,12 +41,9 @@ visual_engine = VisualEngine(
 @app.post("/visual")
 def generate_visual(request: VisualQueryRequest):
 
-    try:
-        result = visual_engine.run(request.query)
-        return result
+    result = visual_engine.run(request.query)
 
-    except ValueError as ve:
-        raise HTTPException(status_code=400, detail=str(ve))
+    if result.get("status") == "error":
+        raise HTTPException(status_code=400, detail=result["message"])
 
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+    return result

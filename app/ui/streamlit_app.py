@@ -63,6 +63,10 @@ if run_button and query:
     with st.spinner("Processing..."):
         result = visual_engine.run(query)
 
+    if result.get("status") == "error":
+        st.error(result["message"])
+        st.stop()
+
     st.divider()
 
     # --------------------------------------------------
